@@ -60,6 +60,49 @@ done
 # 人格文件跟模板走（模板是单一事实来源）；config.yaml 与 .env 是用户数据，不覆盖。
 cp "$PROJECT/hermes-profile/SOUL.md" "$PROFILE/SOUL.md"
 
+# 宿主 profile 的网关配置：多路复用 + 群会话共享。
+# 网关实际读的是 ~/.hermes/config.yaml（宿主），不是 yunqi profile 的——
+# 只在 yunqi 的 config.yaml 里写 group_sessions_per_user 不生效。
+python3 - "$HERMES_ROOT" "$PYTHON" <<'PY'
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+python = sys.argv[2]
+
+# yaml 由 Hermes 的 venv 提供（系统 python 可能没有 PyYAML）
+script = r"""
+import yaml
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+cfg_path = root / "config.yaml"
+cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
+if not isinstance(cfg, dict):
+    cfg = {}
+
+# 群会话不按发言人隔离：爸爸和宝妈在同一群里共享一份对话上下文
+cfg["group_sessions_per_user"] = False
+cfg["thread_sessions_per_user"] = False
+gateway = cfg.get("gateway")
+if not isinstance(gateway, dict):
+    gateway = {}
+gateway["multiplex_profiles"] = True
+cfg["gateway"] = gateway
+
+cfg_path.write_text(
+    "# 宿主（default）profile 配置 —— 网关实际读取的就是这个文件。\n"
+    "# 群会话不按发言人隔离：爸爸和宝妈在同一个群里共享一份对话上下文。\n"
+    + yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False, default_flow_style=False),
+    encoding="utf-8",
+)
+print("  宿主网关配置已更新：group_sessions_per_user=false（夫妻共享群会话）")
+"""
+subprocess.run([python, "-c", script, str(root)], check=True)
+PY
+
 if [[ ! -f "$PROFILE/.env" ]]; then
   cp "$PROJECT/hermes-profile/.env.example" "$PROFILE/.env"
 fi

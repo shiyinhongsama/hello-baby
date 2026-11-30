@@ -1,110 +1,176 @@
-# 宝宝巴适 · 孕期助手（公开脱敏版）
+# 宝宝巴适 · 宿主机版
 
-> ⚠️ **这是脱敏后的公开版本**：所有姓名、日期、地址、机构、医保信息均为**虚构示例**，
-> 不对应任何真实个人。仓库里不包含任何 API Key、凭据、对话记录或医疗报告。
-> 真实运行请自行填入 `~/.hermes/profiles/yunqi/.env`，该文件不在版本控制内。
+基于 Hermes Agent 的孕期助手。这个目录直接从宿主机运行，不使用 Docker。
 
-基于 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 的孕婴助手，接入飞书群。
-设计文档见 [DESIGN.md](DESIGN.md)，助手操作规程见 [AGENTS.md](AGENTS.md)。
+> 迁移源在 `/home/shiyinhong/yunqi`（含完整知识库），运行目录是本目录。两者内容一致，以本目录为准。
 
-## 它是什么
-
-一个跑在飞书群里的孕期助手，服务爸爸和宝妈两位：
-
-- **有出处的知识**：医学与政策条目按 A/B/C 分级，每条写明来源、日期、复核期；数字必须能在来源里逐字找到
-- **分层取材**：产检时点、用药、剂量、政策查 A 级条目；"这正常吗""为什么会这样""生活上怎么办"用 B 级参考书和课程解释
-- **确定性计算**：孕周、预产期、里程碑倒计时由 `scripts/pregnancy_week.py` 算，模型只读不算
-- **持续跟踪**：把宝妈说过的每一个事实写进档案（`profile/`），推测单独放 `profile/observations/`
-- **定时关怀**：早安（含天气）、晚间打卡、周报、情绪关注、睡前提醒（配图）、凌晨知识整理
-- **报告整理**：收到检查报告照片/PDF，提取指标并解释含义，只解释不判定
-
-## 快速开始
+## 两条启动命令
 
 ```bash
-# 1. 安装 Hermes（Python 3.14）
-bash scripts/install_hermes.sh
-
-# 2. 初始化 profile（人格、技能、配置、启动命令）
-bash setup_host.sh
-
-# 3. 填凭据（自己的飞书应用与模型 Key）
-nano ~/.hermes/profiles/yunqi/.env
-
-# 4. 启动
-./bin/yunqi-gateway gateway run
+yunqi-gateway gateway run   # 宿主网关（飞书接入用，后台常驻）
+yunqi chat                  # profile 级命令（对话、cron、状态）
 ```
 
-飞书应用创建、建群、设置投递目标见 [docs/feishu-setup.md](docs/feishu-setup.md)。
+三个命令都已装到 `~/.local/bin/`，可直接在终端使用：`hermes`（通用入口）、`yunqi`（profile 级）、`yunqi-gateway`（宿主网关）。`hermes` 由 `setup_host.sh` 生成，直连已装好的 venv 并跳过依赖自检——官方自动生成的 wrapper 依赖 PM 提交的运行环境，在本项目里会直接报错。
 
-## 目录
+这个 Hermes 版本每主机只有一个入站网关，由宿主 profile 启动并多路复用服务所有 profile（含 `yunqi`）。**不要**用 `yunqi gateway run`（带 `-p yunqi`），它会被拒绝启动。
 
-| 位置 | 作用 |
+`HERMES_DISABLE_LAZY_INSTALLS=1` 已内置在三个命令里（与官方 Docker 镜像一致）：跳过启动时的依赖自检和前端构建，**不会联网重装任何东西**。
+
+## 夫妻共享群会话
+
+群里的爸爸和宝妈共享**同一份对话上下文**——助手记得两人说过的话，不用重复交代背景。
+
+这个开关叫 `group_sessions_per_user`，设为 `false` 时群会话的 key 不带发言人 ID：
+
+```
+group_sessions_per_user: false   →  agent:yunqi:feishu:group:oc_xxx            （共享）
+group_sessions_per_user: true    →  agent:yunqi:feishu:group:oc_xxx:ou_xxx     （各说各的）
+```
+
+⚠️ **必须写在宿主 profile 的 `~/.hermes/config.yaml`**（网关实际读的就是这个文件）。
+只写在 `~/.hermes/profiles/yunqi/config.yaml` 里**不生效**——网关跑在宿主 profile 上，读不到被服务 profile 的这项配置。
+
+`setup_host.sh` 会幂等维护宿主配置（`group_sessions_per_user`、`thread_sessions_per_user`、`gateway.multiplex_profiles`），重跑不会覆盖你的其他设置。
+
+改完要**重启网关**才生效：
+
+```bash
+yunqi-gateway gateway run     # 或 systemctl --user restart hermes-gateway
+```
+
+## 数据保存在哪里
+
+| 位置 | 内容 |
 |---|---|
-| `profile/` | 画像、孕周状态、里程碑、打卡、时间线（**本仓库为示例数据**） |
-| `knowledge/` | A 级知识条目、来源登记簿、政策条目、参考书层索引 |
-| `scripts/` | 孕周计算、每日状态、全层检索、天气、生图、无头浏览器抓取 |
-| `hermes-profile/` | Hermes 人格（SOUL.md）、配置、cron 任务定义、技能模板 |
-| `tests/` | 孕周计算与部署配置的回归测试 |
+| 本目录 `profile/` | 画像、孕周状态、里程碑、打卡、周报、观察、时间线 |
+| 本目录 `knowledge/` | 医学/政策知识、参考书、来源原文、检查报告 |
+| `~/.hermes/profiles/yunqi/sessions/` | 对话记录 |
+| `~/.hermes/profiles/yunqi/memories/` | Agent 长期记忆 |
+| `~/.hermes/profiles/yunqi/cron/output/` | 定时任务输出 |
+| `~/.hermes/profiles/yunqi/logs/` | 运行日志 |
+| `~/.hermes/profiles/yunqi/.env` | 飞书与模型凭据 |
 
-## 核心脚本
+以上都是宿主机普通目录，重启不会清空。备份时同时保存**本项目目录**和 `~/.hermes/profiles/yunqi/`。
+
+## 首次安装
+
+要求：Linux、`git`、`uv`、可联网。安装脚本使用 Python 3.14 和 Hermes v0.21.6。
 
 ```bash
-python scripts/pregnancy_week.py          # 孕周 / 预产期 / 里程碑
-python scripts/daily_state.py             # 每日状态刷新 + 里程碑提醒
-python scripts/search_kb.py 孕吐           # 一次扫完 A 级 / B 级 / OCR 三层候选
-python scripts/weather.py                 # 早安问候用的天气 + 生活提醒
-python scripts/night_image.py             # 睡前提醒的插图（MiniMax image-01）
-python scripts/chromium_fetch.py --search "关键词"   # 无头浏览器检索
+cd /home/shiyinhong/yunqi-host
+bash scripts/install_hermes.sh
+bash setup_host.sh
 ```
 
-`scripts/search_kb.py` 依赖 `knowledge/terms.yaml` 的同义词表，把主题词扩成近义词并集——
-用户说"见红"、条目写"阴道出血"，只搜原词会漏。
+如网络需要代理，可在执行前设置：
 
-## 知识库治理
+```bash
+export HTTPS_PROXY=http://127.0.0.1:7897
+export HTTP_PROXY=http://127.0.0.1:7897
+```
 
-- 每个知识文件一个**问题**，文件头写明 `tier / status / region / sources / next_review / boundary`
-- `tier`：**A** 官方机构或学会指南 · **B** 三甲医院科普或权威平台 · **C** 仅作线索，不得作依据
-- `region` 非中国/上海的流程类内容只能参考，不能说成上海的流程
-- 来源登记在 `knowledge/sources.yaml`，`kb_units` 反向登记知识单元
-- 复核周期：政策类每月、核心指南每季度、国际专题每半年；医生新诊断或政策通告立即核验
+`setup_host.sh` 可重复执行：已有 `.env`、会话、记忆和 cron 记录不会被覆盖；它只负责把模板里的路径换成本机路径。
+
+## 不配飞书也能验证
+
+```bash
+~/.hermes/hermes-agent/venv/bin/python scripts/pregnancy_week.py
+~/.hermes/hermes-agent/venv/bin/python scripts/ocr_index.py lookup 海蒂 孕吐
+~/.hermes/hermes-agent/venv/bin/python -m unittest discover -s tests -v
+```
+
+OCR 原始书籍默认从本目录 `data/books/` 读取，也可用 `YUNQI_BOOKS_DIR` 指定。OCR 文本检索不依赖原始书籍；渲染原页时才需要。
+
+## 配置并启动飞书
+
+编辑：
+
+```bash
+nano ~/.hermes/profiles/yunqi/.env
+```
+
+至少填写：
+
+- `FEISHU_APP_ID`
+- `FEISHU_APP_SECRET`
+- `MINIMAX_CN_API_KEY`
+
+前台启动并查看日志：
+
+```bash
+hermes gateway run
+```
+
+终端对话调试（不经过飞书，但仍需模型 Key）：
+
+```bash
+yunqi chat
+```
+
+飞书应用、建群和 `/set-home` 步骤见 `docs/feishu-setup.md`。
 
 ## 定时任务
 
+任务模板已随 profile 导入（**7 个**，默认暂停）：
+
 | 任务 | 时间 | 说明 |
 |---|---|---|
-| 每日孕周状态更新 | 00:05 | 脚本执行，没话说就静默 |
+| 每日孕周状态更新 | 00:05 | `no-agent` 跑脚本，没话说就静默 |
 | 早安问候 | 08:00 | 带天气提醒 |
-| 晚间打卡 | 20:30 | 身体 / 饮食 / 情绪三问 |
-| 周报 | 周一 08:30 | 上周回顾 + 本周变化 + 待办 |
+| 晚间打卡 | 20:30 | 三问，简短 |
+| 周报 | 周一 08:30 | 上周回顾 + 本周变化 |
 | 情绪关注 | 周日 21:00 | 一周情绪回顾 |
-| 月度回顾与政策待办 | 1 日 09:00 | 回顾 + 材料准备提醒 |
-| 睡前提醒 | 23:00 | 带插图，温馨治愈 |
-| 凌晨知识整理与次日规划 | 00:20 | 只写文件，不投递到群 |
-
-## 测试
+| 月度回顾与政策待办 | 1 日 09:00 | 回顾 + 政策材料准备 |
+| **睡前提醒** | **23:00** | **带插图，温馨治愈** |
 
 ```bash
-python3 -m unittest discover -s tests -v
+yunqi cron list --all
+yunqi cron run <id>          # 手动跑一次看效果
+bash scripts/setup_cron.sh --resume # 飞书接通后全部恢复
 ```
 
-## 安全边界（不可破）
+### 早安问候的天气提醒
 
-1. 不诊断、不开药、不建议停药换药，不查剂量、不给剂量
-2. 医学知识只来自已登记来源，回答时说明出处；没有就说没有
-3. 不编数字、不编研究、不编"医生说"
-4. 检查报告只解释指标含义，不判定"正常/异常"
-5. 出现 `knowledge/medical/red-flags.md` 的情况，第一句话就是建议立即就医
-6. 政策回答附来源和发布日期，并提醒以官方最新口径为准
+任务会先跑 `python scripts/weather.py` 取当天天气，定位点自动取自 `profile/family.yaml` 的居住地（目前是上海市青浦区徐泾镇）。
 
-## 隐私
+- 数据源：Open-Meteo（免费、免 key）；直连优先，失败自动回退本机代理 `127.0.0.1:7897`
+- 输出：温度、体感、天气、湿度、风、降水、空气质量，外加几条生活提醒
+- 取不到数据时输出“天气不可用”并正常退出，**不阻塞早安问候**
+- 改位置：只改 `profile/family.yaml` 的 `residence`，脚本自动跟随
 
-- 本仓库不含任何凭据、对话记录、医疗报告或个人可识别信息
-- `profile/` 是**虚构示例**；真实数据放在 `~/.hermes/profiles/yunqi/`（不在版本控制内）
-- 参考书全文与受版权保护的原文不进 git
-- 真实运行时 `data/` 目录含画像、报告、凭据与对话，需加密备份
+```bash
+python scripts/weather.py            # 按档案里的居住地
+python scripts/weather.py 上海        # 指定城市
+```
 
-## 致谢与免责
+### 睡前提醒的插图
 
-- 知识库内容来自公开的指南、政策与科普，每条都登记了来源与抓取日期
-- 本项目只做知识整理与陪伴，**不能替代产检和医生**；出现危险信号请立即就医
-- 参考书层仅用于解释与生活建议；产检时点、筛查方案、用药、剂量、数字、政策一律以 A 级条目为准
+`python scripts/night_image.py` 用 MiniMax `image-01` 生成温馨治愈的插图，存到 `data/images/night/`。
+
+- **当天已有图直接复用**，不会重复消耗生图额度（需要重生成用 `--force`）
+- 提示词按日期轮换（夜晚、暖光、安静、治愈）
+- 生图失败会输出“图片不可用…”并正常退出，任务退化为纯文字提醒
+- 回复格式：第一行 `MEDIA:<路径>`，空一行再写文字；cron 投递会自动把 `MEDIA:` 剥离并上传图片
+
+```bash
+python scripts/night_image.py
+python scripts/night_image.py --force
+```
+
+## 更新与维护
+
+- 改预产期：编辑 `profile/mom.yaml`，运行 `~/.hermes/hermes-agent/venv/bin/python scripts/pregnancy_week.py --write`。
+- 完成里程碑：在 `profile/milestones.yaml` 填 `done: 日期`。
+- 更新助手技能或配置模板后：重跑 `bash setup_host.sh`。
+- 本地和云端 gateway 不要同时运行。
+
+## 备份示例
+
+```bash
+tar czf "yunqi-host-$(date +%Y%m%d-%H%M%S).tar.gz" \
+  -C /home/shiyinhong yunqi-host \
+  -C "$HOME/.hermes/profiles" yunqi
+```
+
+备份包含敏感信息，应加密并限制访问。

@@ -27,7 +27,9 @@ bash scripts/install_hermes.sh
 # 2. 初始化 profile（人格、技能、配置、启动命令）
 bash setup_host.sh
 
-# 3. 填凭据（自己的飞书应用与模型 Key）
+# 3. 填凭据
+# 飞书凭据放宿主 .env；模型 Key 放 yunqi profile 的 .env
+nano ~/.hermes/.env
 nano ~/.hermes/profiles/yunqi/.env
 
 # 4. 启动
@@ -35,6 +37,16 @@ nano ~/.hermes/profiles/yunqi/.env
 ```
 
 飞书应用创建、建群、设置投递目标见 [docs/feishu-setup.md](docs/feishu-setup.md)。
+
+需要后台常驻时：
+
+```bash
+./bin/yunqi-gateway gateway install
+bash scripts/fix_gateway_unit.sh   # 用 drop-in 固化启动参数，且不打断无变化的运行中服务
+```
+
+实际调试中遇到的路由、视觉、审批、刷屏、锁冲突与自启动问题，都整理在
+[docs/troubleshooting.md](docs/troubleshooting.md)。
 
 ## 目录
 

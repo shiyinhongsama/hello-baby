@@ -1,83 +1,86 @@
-# 飞书接入步骤（Phase 1）
+# 飞书接入步骤
 
-> 需要你在自己的终端里操作（要扫码、要 TTY）。大约 15 分钟。
+> 推荐使用 Hermes 自带的扫码向导；手动创建应用作为备选。完整排错见 [troubleshooting.md](troubleshooting.md)。
 
-宿主机版统一使用项目根目录的 `./bin/yunqi`；凭据保存在 `~/.hermes/profiles/yunqi/.env`。
+## 先记住凭据位置
 
-## 1. 创建飞书应用并填凭据（扫码一键创建）
-
-```bash
-yunqi gateway setup
-```
-
-选 **Feishu / Lark** → 用飞书手机端扫码。Hermes 会自动在你的租户下创建一个机器人应用，
-并配好所需权限和事件订阅（长连接模式，不需要公网地址），凭据写进
-`~/.hermes/profiles/yunqi/.env`。
-
-如果扫码流程不可用，按提示手动填 App ID / App Secret（在 https://open.feishu.cn 创建企业自建应用，
-开启机器人能力，权限加：`im:message` `im:message:send_as_bot` `im:resource` `im:chat` `im:chat:readonly`
-`im:message.reactions:readonly` `contact:user.id:readonly`；事件订阅 `im.message.receive_v1`；
-连接方式选**长连接**；然后**发布版本**）。
-
-## 2. 补充 .env
-
-编辑 `~/.hermes/profiles/yunqi/.env`，确认/追加：
-
-```bash
-FEISHU_DOMAIN=feishu
-FEISHU_CONNECTION_MODE=websocket
-
-# 家庭群只有三个人，先放开；以后想收紧再改成两人的 open_id 逗号分隔
-FEISHU_ALLOW_ALL_USERS=true
-FEISHU_GROUP_POLICY=open
-FEISHU_REQUIRE_MENTION=true
-```
-
-> 关于个人版：机器人和宝妈必须在同一个群里。如果个人版无法把宝妈拉进群或无法添加机器人，
-> 在飞书里免费"创建团队"（标准版免费），把宝妈加进来，再建群。
-
-## 3. 建群、拉人
-
-1. 飞书里建群，名字随意（比如「宝宝巴适」）。
-2. 拉入：你自己、宝妈、机器人（搜索应用名）。
-3. 机器人的显示名字在开放平台「应用能力 → 机器人」里改成 **宝宝巴适**。
-
-## 4. 启动网关
-
-```bash
-yunqi gateway status
-yunqi gateway run        # 前台，先看日志确认连上
-```
-
-在群里发：`@宝宝巴适 你好`，有回复就通了。
-
-## 5. 设家庭群为投递目标
-
-在群里发：`@宝宝巴适 /set-home`
-（或手动把群 chat_id 写进 .env：`FEISHU_HOME_CHANNEL=oc_xxx`）
-
-## 6. 装成服务，开机自启
-
-```bash
-yunqi gateway install
-yunqi gateway start
-yunqi gateway status
-```
-
-## 7. 启动定时任务
-
-```bash
-bash scripts/setup_cron.sh --resume
-yunqi cron list
-```
-
-每个任务可以先手动跑一次看看效果：`yunqi cron run <id>`（下一轮调度时执行）。
-
-## 常用排查
-
-| 现象 | 处理 |
+| 内容 | 文件 |
 |---|---|
-| 群里 @ 了没反应 | 看 `yunqi logs` / `~/.hermes/profiles/yunqi/logs/`；确认应用已**发布版本**、事件订阅选了长连接 |
-| 提示未授权 | `FEISHU_ALLOW_ALL_USERS=true` 是否在 yunqi 这个 profile 的 .env 里（不是默认 profile 的） |
-| 定时消息没发 | `yunqi cron status` 看调度器；`FEISHU_HOME_CHANNEL` 是否设置 |
-| 想收紧权限 | 日志里能找到两人的 `ou_xxx`，填进 `FEISHU_ALLOWED_USERS`，策略改回 `allowlist` |
+| 飞书 App ID / Secret、连接方式、访问策略、投递目标 | `~/.hermes/.env` |
+| 模型 Key | `~/.hermes/profiles/yunqi/.env` |
+
+多路复用网关只读宿主 `.env` 来获取飞书连接配置；只写在 profile 的 `.env` 中，飞书不会生效。
+
+## 推荐：扫码创建
+
+在可交互的本地终端执行，**不要加 `-p yunqi`**：
+
+```bash
+hermes gateway setup
+```
+
+1. 选择 **Feishu / Lark**。
+2. 优先选择 **Scan QR code to create a new bot automatically**，用手机飞书扫码并确认。
+3. 私信授权选择 **Only allow listed user IDs**。这项只限制私信，不影响群成员使用机器人。
+4. 群聊选择 **Respond only when @mentioned in groups**。
+5. `Home chat ID` 可以先留空，等机器人进群后通过 `/set-home` 自动设置。
+
+扫码不可用时再走下面的手动流程。
+
+## 备选：手动创建应用
+
+1. 打开 https://open.feishu.cn/app，创建企业自建应用，开启**机器人**能力。
+2. 权限管理里至少开通：
+   - `im:message`
+   - `im:message:send_as_bot`
+   - `im:resource`
+   - `im:chat`
+   - `im:chat:readonly`
+   - `contact:user.id:readonly`
+3. 事件与回调选择**长连接**，至少订阅 `im.message.receive_v1`。
+4. 在版本管理与发布中创建并**发布版本**；开发中的版本可能无法进群。
+5. 在凭证与基础信息页复制 App ID / App Secret，写入 `~/.hermes/.env`：
+
+```bash
+FEISHU_APP_ID=cli_xxxxxxxx
+FEISHU_APP_SECRET=<你的 App Secret>
+```
+
+## 建群与设置投递目标
+
+1. 新建家庭群，拉入机器人和家庭成员。若飞书提示"本群为外部群"，优先新建只含同一租户成员的群；确实需要外部群时，再处理应用的对外共享设置。
+2. 群里发：
+
+```text
+@宝宝巴适 你好
+@宝宝巴适 /set-home
+```
+
+`/set-home` 是定时任务投递的关键步骤，不能省。
+
+## 启动与恢复任务
+
+```bash
+./bin/yunqi-gateway gateway run
+
+# 确认飞书连接正常后，再恢复任务
+bash scripts/setup_cron.sh --resume
+./bin/yunqi cron list --all
+```
+
+后台常驻：
+
+```bash
+./bin/yunqi-gateway gateway install
+bash scripts/fix_gateway_unit.sh
+```
+
+## 验证
+
+- 日志显示飞书 WebSocket 已连接。
+- 消息路由到 `agent:yunqi:...`，不是 `agent:main:...`。
+- 群成员共享同一份上下文。
+- 群里只出现最终答复，不显示 terminal/search 等执行过程。
+- 报告图片需要与 @ 机器人放在同一条消息中；看不到图片时应明确提示重发，而不是跑终端寻找。
+
+具体配置和实测案例见 [troubleshooting.md](troubleshooting.md)。

@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.DS_Store
+.alert_state.json
+
+# 运行时数据：个人画像、医疗报告、凭据、对话历史
+data/
+profile/next_day.md
+profile/nightly/
+
+# 参考书全文与受版权保护的原文，不进 git
+knowledge/library/
+knowledge/sources/archive/
+
+# 凭据
+**/.env
+!**/.env.example
+*.tar.gz
+
+# 本地环境
+.venv/
+node_modules/

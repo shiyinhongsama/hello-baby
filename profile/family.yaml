@@ -1,0 +1,22 @@
+# 家庭情况（影响政策适用与就医选择）
+# ⚠ 本文件为脱敏示例数据，地址/机构/医保均为虚构。
+residence:
+  province: "示例省"
+  district: "示例区"
+  address_detail: "示例镇 示例路 示例小区"       # 街道/镇
+  hukou: "示例省"                 # 户籍：沪籍 / 外地（影响部分政策与报销流程，待核实）
+  residence_permit: "待确认"     # 居住证情况
+insurance:
+  mother: "示例市职工医保"                       # 职工医保 / 城乡居民医保 / 外地医保 / 自费
+  mother_social_insurance_months: "" # 连续缴费月数
+  father: "示例市医保"
+  commercial: []                   # 商业保险（含孕产责任的）
+medical:
+  hospital: "示例市妇幼保健院"
+  community_health_center: "示例区示例镇社区卫生服务中心（建小卡用）"   # 建小卡用
+  backup_hospital: "暂无"
+budget:
+  notes: ""
+others:
+  pets: []
+  family_support: ""

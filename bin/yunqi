@@ -1,0 +1,9 @@
+#!/bin/bash
+# 宝宝巴适 · profile 级命令（对话、cron、状态）
+#
+# HERMES_DISABLE_LAZY_INSTALLS=1 与官方 Docker 镜像一致：跳过启动时的依赖自检和
+# 前端构建。Python 依赖已由 scripts/install_hermes.sh 装好，不需要联网重装。
+export HERMES_HOME="${HERMES_HOME:-~/.hermes}"
+export HERMES_DISABLE_LAZY_INSTALLS=1
+export PATH="~/.hermes/hermes-agent/venv/bin:$PATH"
+exec "~/.hermes/hermes-agent/venv/bin/python" -m hermes_cli.main -p yunqi "$@"

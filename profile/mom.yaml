@@ -1,0 +1,42 @@
+# 宝妈档案 —— 只记事实：她说的 / 报告写的 / 医生说的。每条带来源和日期。
+# 不确定的字段留空，不猜。助手的推测只能写到 profile/observations/。
+# ⚠ 本文件为脱敏示例数据，姓名/日期/机构均为虚构。
+
+basic:
+  name: "李某"
+  called_as: "宝妈"              # 希望被怎么称呼
+  birthday: 1995-06-01
+  height_cm:
+  prepregnancy_weight_kg:
+  blood_type:
+  allergies: []                  # 药物、食物过敏
+  chronic_conditions: []         # 甲状腺、血糖、血压等
+  medications: []                # 正在服用的药（含叶酸/维生素）。只记录，不评价
+  pregnancies:
+    gravida:                     # 第几次怀孕
+    para: 0                      # 第几次生产
+    previous: []                 # 既往孕产情况
+  family_history: []
+
+pregnancy:
+  lmp: 2026-09-28                # 末次月经第一天 —— 一切计算的锚点
+  ovulation: 2026-10-12          # 排卵日
+  edd_method: lmp                # lmp | ultrasound。首次 B 超后把医生给的预产期填进 edd 并改成 ultrasound
+  edd:                          # ultrasound 方法时填医生给的预产期
+  confirmed_by: ""               # 血HCG / B超 + 日期
+  hospital: "示例市妇幼保健院"
+  community_health_center: "示例区示例镇社区卫生服务中心"
+  xiaoka_date:
+  daka_date:
+  current_symptoms:               # 最近在经历的症状（孕吐、乏力、胸胀…），带日期
+    - "孕早期饿得快、总觉得胃里空空的（来源：宝妈，2026-11-30）"
+    - "孕吐加重，恶心；闻到油烟就恶心（来源：宝妈，2026-11-30）"
+
+preferences:
+  tone: "希望活泼、幽默一点；希望被经常夸、需要情绪价值（来源：爸爸，2026-11-30）"   # 喜欢的语气
+  dislikes: []                   # 不喜欢听的话、忌讳
+  worry_points: []               # 当前最担心的事
+  support_network: ""            # 谁在身边
+
+daily:
+  routine: ""                    # 作息、运动、饮食偏好/忌口

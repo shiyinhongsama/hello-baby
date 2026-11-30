@@ -1,0 +1,10 @@
+#!/bin/bash
+# 宝宝巴适 · 宿主网关
+#
+# 这个 Hermes 版本每主机只有一个入站网关进程，由宿主 profile 启动，
+# 多路复用服务所有 profile（含 yunqi）。飞书凭据写在
+# ~/.hermes/profiles/yunqi/.env，网关会加载该 profile 的配置。
+export HERMES_HOME="${HERMES_HOME:-~/.hermes}"
+export HERMES_DISABLE_LAZY_INSTALLS=1
+export PATH="~/.hermes/hermes-agent/venv/bin:$PATH"
+exec "~/.hermes/hermes-agent/venv/bin/python" -m hermes_cli.main "$@"

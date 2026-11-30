@@ -1,0 +1,13 @@
+# 爸爸档案
+# ⚠ 本文件为脱敏示例数据，姓名/日期/健康情况均为虚构。
+basic:
+  name: "王某"
+  called_as: "宝宝爸爸"
+  birthday: 1994-03-15
+  job: "示例职业，常出差"
+  health: []                     # 慢性病、用药（涉及陪产检/新生儿接触的须知）
+preferences:
+  wants_updates: "both"          # group（只在群里）| both（群里 + 私聊）
+  tone: ""
+responsibilities: ["预约", "开车", "做饭", "家务"]               # 他负责的事
+notes: []

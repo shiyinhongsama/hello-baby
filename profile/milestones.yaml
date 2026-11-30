@@ -1,0 +1,88 @@
+# 里程碑表 —— 时点依据 knowledge/medical/guidelines/产检安排与检查项目时点.md
+# （《孕前和孕期保健指南（2018）》）与上海建卡规定（policy/shanghai/qingpu/建小卡.md）。
+# start / end = 孕周窗口 [周, 天]，按 profile/mom.yaml 的锚点日期换算成日历日。
+# done 填上完成日期后不再提醒。每次调整时点必须同步更新上面那份指南摘要。
+
+- id: us_first
+  name: 首次 B 超（确认宫内孕、胎心）
+  start: [6, 0]
+  end: [8, 6]
+  note: 指南：孕 6～8 周超声确定宫内妊娠、孕周、存活、数目。如有出血或明显腹痛，不要等窗口，立即就医
+  done:
+
+- id: xiaoka
+  name: 建小卡（示例区社区卫生服务中心）
+  start: [6, 0]
+  end: [12, 6]
+  note: 上海要求妊娠 13 周前建《孕产妇健康手册》。材料与时间打中心电话确认（清单见 policy/shanghai/qingpu/建小卡.md）
+  done:
+
+- id: first_visit
+  name: 首次产检（指南推荐 6~13周+6）
+  start: [8, 0]
+  end: [13, 6]
+  note: 血尿常规、血型、肝肾功、空腹血糖、传染病筛查等；有异常结果找医生解读
+  done:
+
+- id: daka
+  name: 建大卡（示例市妇幼保健院）
+  start: [8, 0]
+  end: [12, 6]
+  note: 攻略口径孕 8–12 周、见胎心胎芽后建；先预约（公众号/021-968886），流程以官方为准（policy/shanghai/yifuanying/建大卡.md）
+  done:
+
+- id: early_serum
+  name: 孕早期血清学筛查（可选，PAPP-A+游离β-hCG）
+  start: [10, 0]
+  end: [13, 6]
+  note: 空腹、需先超声确定孕周、抽血当天称体重。做不做听医生建议
+  done:
+
+- id: nt
+  name: NT 检查
+  start: [11, 0]
+  end: [13, 6]
+  note: 需提前预约，测量颈部透明层并核定孕周
+  done:
+
+- id: nipt
+  name: 无创 DNA（NIPT，可选）
+  start: [12, 0]
+  end: [22, 6]
+  note: 适宜孕周 12~22周+6；是否适用及阳性后处理由产前诊断机构决定
+  done:
+
+- id: downs
+  name: 中孕期血清学筛查（唐筛，最佳 16~18 周）
+  start: [15, 0]
+  end: [20, 6]
+  note: 与无创 DNA 的选择听医生建议，不必都做
+  done:
+
+- id: anomaly
+  name: 大排畸（胎儿系统超声筛查）
+  start: [20, 0]
+  end: [24, 6]
+  note: 指南必查项目，需提前预约
+  done:
+
+- id: ogtt
+  name: 糖耐量 OGTT（75 g）
+  start: [24, 0]
+  end: [28, 6]
+  note: 需空腹；正常上限空腹 5.1 / 1h 10.0 / 2h 8.5 mmol/L
+  done:
+
+- id: gbs
+  name: B 族链球菌筛查（高危孕妇）
+  start: [35, 0]
+  end: [37, 0]
+  note: 指南列为备查、针对高危孕妇；是否做由产检医生决定
+  done:
+
+- id: term
+  name: 足月 · 准备待产包
+  start: [37, 0]
+  end: [37, 0]
+  note: 37 周起 NST 每周一次；≥41 周住院引产
+  done:

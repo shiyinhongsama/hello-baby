@@ -7,6 +7,8 @@
 基于 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 的孕婴助手，接入飞书群。
 设计文档见 [DESIGN.md](DESIGN.md)，助手操作规程见 [AGENTS.md](AGENTS.md)。
 
+> 📚 **配套资料说明**：本项目另配套一批电子书与资料，供模型检索与阅读。因版权与授权限制，相关原文未随仓库公开；如需了解资料清单、整理方式或授权获取渠道，可联系作者。
+
 ## 它是什么
 
 一个跑在飞书群里的孕期助手，服务爸爸和宝妈两位：
